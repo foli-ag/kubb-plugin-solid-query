@@ -1,0 +1,13 @@
+{
+	"compilerOptions": {
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"target": "ES2024",
+		"strict": true,
+		"skipLibCheck": true,
+		"jsx": "preserve",
+		"jsxImportSource": "@solidjs/web",
+		"types": ["node", "vite/client"]
+	},
+	"include": ["src", "tests", "kubb.config.ts", "example", "vitest.config.ts"]
+}

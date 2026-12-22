@@ -1,0 +1,45 @@
+{
+	"name": "@foliag/kubb-plugin-solid-query",
+	"version": "0.1.0",
+	"description": "Generate TanStack Solid Query options and reactive hooks from OpenAPI with Kubb",
+	"license": "MIT",
+	"type": "module",
+	"files": [
+		"dist"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"generate": "kubb generate --no-lockfile",
+		"dev": "bun run generate && vite example",
+		"prepack": "bun run build",
+		"check": "bun run build && bun run generate && vite build example && tsc --noEmit && vitest run"
+	},
+	"peerDependencies": {
+		"kubb": "^5.42.0",
+		"@kubb/plugin-fetch": "^6.10.1",
+		"@kubb/plugin-ts": "^6.0.15"
+	},
+	"devDependencies": {
+		"@kubb/plugin-fetch": "6.10.1",
+		"@kubb/plugin-ts": "6.0.15",
+		"kubb": "5.42.0",
+		"solid-js": "2.0.6",
+		"@solidjs/web": "2.0.6",
+		"@solidjs/vite-plugin": "3.0.1",
+		"@tanstack/solid-query": "6.0.0-rc.7",
+		"@tanstack/solid-start": "2.0.0-rc.12",
+		"@tanstack/solid-router": "2.0.0-rc.12",
+		"@tanstack/solid-router-ssr-query": "2.0.0-rc.9",
+		"@types/node": "^24",
+		"typescript": "^6",
+		"vitest": "^4",
+		"vite": "^8",
+		"@biomejs/biome": "^2"
+	}
+}

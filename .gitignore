@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.direnv/
+tests/generated/
+tests/local/
+.output/
+.tanstack/
+example/src/routeTree.gen.ts
