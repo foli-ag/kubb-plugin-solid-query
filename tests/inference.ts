@@ -1,5 +1,5 @@
 import { expectTypeOf } from "vitest";
-import { getPetOptions, useGetPet } from "./generated/queries";
+import { getPetQueryOptions, useGetPet } from "./generated/hooks";
 
 // Compile only: hooks need a Solid owner at runtime.
 export function checkInference() {
@@ -10,7 +10,7 @@ export function checkInference() {
 	);
 	expectTypeOf(selected.data).toEqualTypeOf<string>();
 	// @ts-expect-error id is required
-	getPetOptions();
+	getPetQueryOptions();
 	// @ts-expect-error id is numeric
-	getPetOptions({ path: { id: "42" } });
+	getPetQueryOptions({ path: { id: "42" } });
 }

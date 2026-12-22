@@ -1,11 +1,8 @@
 {
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
-		"module": "NodeNext",
-		"moduleResolution": "NodeNext",
-		"declaration": true,
-		"outDir": "dist",
-		"rootDir": "src"
+		"jsx": "react-jsx",
+		"jsxImportSource": "@kubb/renderer-jsx"
 	},
 	"include": ["src"]
 }

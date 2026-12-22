@@ -4,6 +4,7 @@
 		"moduleResolution": "Bundler",
 		"target": "ES2024",
 		"strict": true,
+		"resolveJsonModule": true,
 		"skipLibCheck": true,
 		"jsx": "preserve",
 		"jsxImportSource": "@solidjs/web",

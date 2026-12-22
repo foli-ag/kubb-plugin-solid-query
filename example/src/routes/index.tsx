@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
-import { getPetOptions, useGetPet } from "../../../tests/generated/queries";
+import { getPetQueryOptions, useGetPet } from "../../../tests/generated/hooks";
 
 const input = (id: number) => ({
 	baseURL: "http://127.0.0.1:5193",
@@ -8,7 +8,7 @@ const input = (id: number) => ({
 });
 export const Route = createFileRoute("/")({
 	loader: async ({ context }) => {
-		await context.queryClient.ensureQueryData(getPetOptions(input(1)));
+		await context.queryClient.ensureQueryData(getPetQueryOptions(input(1)));
 	},
 	component: Pets,
 });

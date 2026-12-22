@@ -9,15 +9,15 @@ A [Kubb](https://kubb.dev) plugin that turns OpenAPI operations into typed [TanS
 
 ```tsx
 import { useQuery } from "@tanstack/solid-query"
-import { getPetOptions } from "./api/queries"
+import { getPetQueryOptions } from "./api/hooks"
 
 function PetName(props: { id: number }) {
-  const pet = useQuery(() => getPetOptions({ path: { id: props.id } }))
+  const pet = useQuery(() => getPetQueryOptions({ path: { id: props.id } }))
   return <h1>{pet.data.name}</h1>
 }
 ```
 
-When `props.id` changes, Solid evaluates the options again. TanStack Query switches cache entries and can cancel the previous request. The generated code calls Kubb’s Fetch client directly. It does not import this plugin or require TanStack Start.
+When `props.id` changes, Solid evaluates the options again. TanStack Query switches cache entries and can cancel the previous request. The generated code calls the registered Kubb client directly. It does not import this plugin or require TanStack Start.
 
 ## Try the example
 
@@ -64,7 +64,7 @@ export default defineConfig({
 })
 ```
 
-Run `bunx kubb generate`. The plugin writes one file per operation and a named index under `src/api/queries`. Use standalone Fetch functions, not `sdk` mode. Single-file output is not supported.
+Run `bunx kubb generate`. The plugin writes a named index and one file per query or mutation under `src/api/hooks`. Infinite queries get their own file. Use standalone client functions, not `sdk` mode. See [configuration](docs/options.md) for client selection, key transforms, naming and migration from the first revision.
 
 ## What gets generated
 
@@ -72,17 +72,17 @@ For the [pet API](tests/pets.json), `pluginSolidQuery()` generates keys and opti
 
 | Operation | Always generated | With `hooks: true` |
 | --- | --- | --- |
-| `GET /pets/{id}` | `getPetQueryKey`, `getPetOptions` | `useGetPet` |
-| `GET /pets` | `listPetsQueryKey`, `listPetsOptions` | `useListPets` |
+| `GET /pets/{id}` | `getPetQueryKey`, `getPetQueryOptions` | `useGetPet` |
+| `GET /pets` | `listPetsQueryKey`, `listPetsQueryOptions` | `useListPets` |
 | `PATCH /pets/{id}` | `updatePetMutationKey`, `updatePetMutationOptions` | `useUpdatePet` |
 | `DELETE /pets/{id}` | `deletePetMutationKey`, `deletePetMutationOptions` | `useDeletePet` |
 
-GET operations become queries. Other methods become mutations. Failed requests reject, and empty query responses become `null` rather than `undefined`.
+By default GET and QUERY become queries. POST, PUT, PATCH and DELETE become mutations. Failed requests reject, and empty query responses become `null` rather than `undefined`.
 
 ### Share a query with a loader
 
 ```ts
-await queryClient.ensureQueryData(getPetOptions({ path: { id: 1 } }))
+await queryClient.ensureQueryData(getPetQueryOptions({ path: { id: 1 } }))
 ```
 
 Create a separate `QueryClient` for each server request. The [example router](example/src/router.tsx) connects that client to TanStack Start. In a component under `QueryClientProvider`, pass accessors for both the request and its options:
@@ -121,23 +121,23 @@ const pets = useListPetsInfinite(
 )
 ```
 
-Pass the first cursor in `input.query` if the server requires one. Without generated hooks, use `listPetsInfiniteOptions(input, getNextPageParam)`.
+Pass the first cursor in `input.query` if the server requires one. Without generated hooks, use `listPetsInfiniteQueryOptions(input, getNextPageParam)`.
 
 ### Keep user data separate
 
 `scope: "pets-api"` prefixes all keys at generation time. For data that varies by tenant, pass a non-secret identifier as the second argument to a query factory or the third accessor to a query hook. Headers, cookies and client instances are not part of the key.
 
 ```ts
-getPetOptions({ path: { id: 1 } }, tenantId)
+getPetQueryOptions({ path: { id: 1 } }, tenantId)
 ```
 
-Keys can appear in dehydrated HTML. Keep secrets out of URLs, parameters and scopes. Clear private cache entries on sign-out.
+Keys can appear in dehydrated HTML. Keep secrets out of URLs, parameters, query request bodies and scopes. Clear private cache entries on sign-out.
 
 ## Development
 
-`bun run check` builds the plugin, generates the pet client, builds the Start client and server bundles, checks TypeScript inference and runs Vitest. The example pins Solid 2.0.6, TanStack Solid Query 6.0.0-rc.7 and TanStack Start 2.0.0-rc.12.
+`bun run check` builds the plugin, generates Fetch and Axios fixtures, builds the Start client and server bundles, checks TypeScript inference and runs Vitest. The example pins Solid 2.0.6, TanStack Solid Query 6.0.0-rc.7 and TanStack Start 2.0.0-rc.12.
 
-To check a different OpenAPI document, set `OPENAPI_INPUT` to its path and run `bun run generate`, then `bunx tsc --noEmit`. The [development config](kubb.config.ts) writes that client to `tests/local/generated/`, which Git ignores, instead of replacing the example.
+To check a different OpenAPI document, build the plugin, set `OPENAPI_INPUT` to the document path and run `bun run generate`, then `bunx tsc --noEmit`. The [development config](kubb.config.ts) writes that client to `tests/local/generated/`, which Git ignores, instead of replacing the example.
 
 ## License
 

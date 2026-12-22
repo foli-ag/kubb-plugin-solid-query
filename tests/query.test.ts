@@ -6,16 +6,16 @@ import {
 } from "@tanstack/solid-query";
 import { afterEach, expect, expectTypeOf, it, vi } from "vitest";
 import {
-	getPetOptions,
 	getPetQueryData,
 	getPetQueryKey,
-	healthOptions,
+	getPetQueryOptions,
+	healthQueryOptions,
 	invalidateGetPet,
-	listPetsInfiniteOptions,
-	listPetsOptions,
+	listPetsInfiniteQueryOptions,
+	listPetsQueryOptions,
 	setGetPetQueryData,
 	updatePetMutationOptions,
-} from "./generated/queries";
+} from "./generated/hooks";
 import type { Pet } from "./generated/types/Pet";
 
 const input = { baseURL: "https://pets.invalid", path: { id: 42 } };
@@ -28,12 +28,12 @@ it("shares the loader result across hydration and isolates scopes", async () => 
 	const fetch = vi.fn(async (_request: Request) => Response.json(pet));
 	vi.stubGlobal("fetch", fetch);
 	const server = new QueryClient();
-	const options = getPetOptions(input);
+	const options = getPetQueryOptions(input);
 	expect(await server.ensureQueryData(options)).toEqual(pet);
 	expect(fetch.mock.calls[0][0].url).toBe("https://pets.invalid/pets/42");
 	const browser = new QueryClient();
 	hydrate(browser, JSON.parse(JSON.stringify(dehydrate(server))));
-	expect(await browser.ensureQueryData(getPetOptions(input))).toEqual(pet);
+	expect(await browser.ensureQueryData(getPetQueryOptions(input))).toEqual(pet);
 	expect(fetch).toHaveBeenCalledTimes(1);
 	expectTypeOf(browser.getQueryData(options.queryKey)).toEqualTypeOf<
 		Pet | undefined
@@ -42,10 +42,10 @@ it("shares the loader result across hydration and isolates scopes", async () => 
 	expect(getPetQueryKey(input)).not.toEqual(
 		getPetQueryKey({ ...input, path: { id: 43 } }),
 	);
-	expect(listPetsOptions().queryKey).not.toEqual(
-		listPetsOptions({ query: { cursor: "next" } }).queryKey,
+	expect(listPetsQueryOptions().queryKey).not.toEqual(
+		listPetsQueryOptions({ query: { cursor: "next" } }).queryKey,
 	);
-	expect(healthOptions().queryKey[0]).toBe("health");
+	expect(healthQueryOptions().queryKey[0]).toBe("health");
 });
 it("writes typed data and invalidates only the selected entry", async () => {
 	const client = new QueryClient();
@@ -63,7 +63,7 @@ it("injects the cursor and keeps infinite data separate", async () => {
 	const fetch = vi.fn(async (_request: Request) => Response.json([pet]));
 	vi.stubGlobal("fetch", fetch);
 	const client = new QueryClient();
-	const options = listPetsInfiniteOptions(
+	const options = listPetsInfiniteQueryOptions(
 		{ baseURL: input.baseURL },
 		() => "next",
 	);
@@ -73,7 +73,9 @@ it("injects the cursor and keeps infinite data separate", async () => {
 		"https://pets.invalid/pets?cursor=next",
 	);
 	expect(
-		client.getQueryData(listPetsOptions({ baseURL: input.baseURL }).queryKey),
+		client.getQueryData(
+			listPetsQueryOptions({ baseURL: input.baseURL }).queryKey,
+		),
 	).toBeUndefined();
 });
 it("rejects unsuccessful responses", async () => {
@@ -81,7 +83,7 @@ it("rejects unsuccessful responses", async () => {
 		Response.json("not found", { status: 404 }),
 	);
 	await expect(
-		new QueryClient().fetchQuery(getPetOptions(input)),
+		new QueryClient().fetchQuery(getPetQueryOptions(input)),
 	).rejects.toMatchObject({ status: 404 });
 });
 it("forwards query cancellation to Fetch", async () => {
@@ -96,7 +98,7 @@ it("forwards query cancellation to Fetch", async () => {
 	});
 	const client = new QueryClient();
 	const promise = client
-		.fetchQuery(getPetOptions(input))
+		.fetchQuery(getPetQueryOptions(input))
 		.catch((error) => error);
 	const request = await started.promise;
 	await client.cancelQueries();

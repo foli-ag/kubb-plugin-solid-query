@@ -8,41 +8,61 @@
 	"bugs": "https://github.com/foli-ag/kubb-plugin-solid-query/issues",
 	"type": "module",
 	"files": [
-		"dist"
+		"dist",
+		"docs",
+		"kubb-extension.json"
 	],
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"import": "./dist/index.js"
-		}
+			"import": {
+				"types": "./dist/index.d.mts",
+				"default": "./dist/index.mjs"
+			},
+			"require": {
+				"types": "./dist/index.d.cts",
+				"default": "./dist/index.cjs"
+			}
+		},
+		"./package.json": "./package.json",
+		"./kubb-extension.json": "./kubb-extension.json"
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.build.json",
+		"build": "tsdown src/index.ts --format esm,cjs --dts --clean --tsconfig tsconfig.build.json",
 		"generate": "kubb generate --no-lockfile",
-		"dev": "bun run generate && vite example",
+		"generate:axios": "kubb generate --no-lockfile --config tests/axios.config.ts",
+		"dev": "bun run build && bun run generate && vite example",
 		"prepack": "bun run build",
-		"check": "bun run build && bun run generate && vite build example && tsc --noEmit && vitest run"
+		"check": "bun run build && bun run generate && bun run generate:axios && vite build example && tsc --noEmit && vitest run"
 	},
 	"peerDependencies": {
 		"kubb": "^5.42.0",
-		"@kubb/plugin-fetch": "^6.10.1",
+		"@tanstack/solid-query": "^6.0.0-rc.7"
+	},
+	"dependencies": {
+		"@kubb/kit": "^5.42.0",
+		"@kubb/core": "^5.42.0",
+		"@kubb/ast": "^5.42.0",
+		"@kubb/renderer-jsx": "^5.42.0",
 		"@kubb/plugin-ts": "^6.0.15"
 	},
 	"devDependencies": {
+		"@biomejs/biome": "^2",
+		"@kubb/plugin-axios": "^6.10.1",
 		"@kubb/plugin-fetch": "6.10.1",
-		"@kubb/plugin-ts": "6.0.15",
-		"kubb": "5.42.0",
-		"solid-js": "2.0.6",
-		"@solidjs/web": "2.0.6",
+
 		"@solidjs/vite-plugin": "3.0.1",
+		"@solidjs/web": "2.0.6",
 		"@tanstack/solid-query": "6.0.0-rc.7",
-		"@tanstack/solid-start": "2.0.0-rc.12",
 		"@tanstack/solid-router": "2.0.0-rc.12",
 		"@tanstack/solid-router-ssr-query": "2.0.0-rc.9",
+		"@tanstack/solid-start": "2.0.0-rc.12",
 		"@types/node": "^24",
+		"axios": "^1.22.0",
+		"kubb": "5.42.0",
+		"solid-js": "2.0.6",
+		"tsdown": "^0.23.11",
 		"typescript": "^6",
-		"vitest": "^4",
 		"vite": "^8",
-		"@biomejs/biome": "^2"
+		"vitest": "^4"
 	}
 }

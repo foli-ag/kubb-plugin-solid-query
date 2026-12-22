@@ -1,8 +1,7 @@
+import { pluginSolidQuery } from "@foliag/kubb-plugin-solid-query";
 import { pluginFetch } from "@kubb/plugin-fetch";
 import { pluginTs } from "@kubb/plugin-ts";
 import { defineConfig } from "kubb/config";
-
-import { pluginSolidQuery } from "./src/index";
 export default defineConfig({
 	input: process.env.OPENAPI_INPUT ?? "./tests/pets.json",
 	output: {

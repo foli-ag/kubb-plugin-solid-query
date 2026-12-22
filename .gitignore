@@ -2,6 +2,7 @@ node_modules/
 dist/
 .direnv/
 tests/generated/
+tests/axios-generated/
 tests/local/
 .output/
 .tanstack/
