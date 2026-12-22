@@ -3,6 +3,9 @@
 	"version": "0.1.0",
 	"description": "Generate TanStack Solid Query options and reactive hooks from OpenAPI with Kubb",
 	"license": "MIT",
+	"repository": "github:foli-ag/kubb-plugin-solid-query",
+	"homepage": "https://github.com/foli-ag/kubb-plugin-solid-query#readme",
+	"bugs": "https://github.com/foli-ag/kubb-plugin-solid-query/issues",
 	"type": "module",
 	"files": [
 		"dist"

@@ -1,12 +1,47 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.webp">
+  <img alt="@foliag/kubb-plugin-solid-query — OpenAPI to TanStack Query for Solid 2" src=".github/banner-light.webp">
+</picture>
+
 # @foliag/kubb-plugin-solid-query
 
-Generate TypeScript options factories, cache keys and optional Solid hooks from OpenAPI. Uses Kubb's standalone Fetch functions. Generated code does not import the plugin or TanStack Start.
+A [Kubb](https://kubb.dev) plugin that turns OpenAPI operations into typed [TanStack Query](https://tanstack.com/query) options for [Solid 2](https://www.solidjs.com/). A route loader and a component can share the same request and cache key.
 
-Tested with Kubb 5.42, plugin-ts 6.0, plugin-fetch 6.10, Solid 2.0.6 and TanStack Solid Query 6.0.0-rc.7. The example uses TanStack Start 2.0.0-rc.12. This is a local package, not an npm release.
+```tsx
+import { useQuery } from "@tanstack/solid-query"
+import { getPetOptions } from "./api/queries"
 
-## Use
+function PetName(props: { id: number }) {
+  const pet = useQuery(() => getPetOptions({ path: { id: props.id } }))
+  return <h1>{pet.data.name}</h1>
+}
+```
 
-Build this repository with `bun install --frozen-lockfile` and `bun run build`. Install the local directory as a dev dependency in your app alongside `kubb`, `@kubb/plugin-ts` and `@kubb/plugin-fetch`. The app needs Solid 2, @solidjs/web 2 and @tanstack/solid-query 6.
+When `props.id` changes, Solid evaluates the options again. TanStack Query switches cache entries and can cancel the previous request. The generated code calls Kubb’s Fetch client directly. It does not import this plugin or require TanStack Start.
+
+## Try the example
+
+The [TanStack Start example](example/src/routes/index.tsx) serves its own mock API. It loads the first pet on the server and hydrates the query cache in the browser. Choose **Next pet** to switch between Juno and Pico.
+
+```sh
+git clone https://github.com/foli-ag/kubb-plugin-solid-query.git
+cd kubb-plugin-solid-query
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open [127.0.0.1:5193](http://127.0.0.1:5193). With Nix, enter `nix develop` before running the Bun commands.
+
+## Add it to an app
+
+The plugin is not published to npm yet. Run `bun run build` in the clone, then install it from your Solid 2 app. Adjust the relative path if the repositories are not siblings.
+
+```sh
+bun add -d ../kubb-plugin-solid-query kubb@5.42.0 @kubb/plugin-ts@6.0.15 @kubb/plugin-fetch@6.10.1
+bun add @tanstack/solid-query@6.0.0-rc.7
+```
+
+Register the plugin after Fetch in `kubb.config.ts`:
 
 ```ts
 import { defineConfig } from "kubb/config"
@@ -29,38 +64,81 @@ export default defineConfig({
 })
 ```
 
-Run `bunx kubb generate`. Leave Fetch's `sdk` unset. GET operations produce queries; other HTTP methods produce mutations. Output defaults to the `queries/` directory, one file per operation with named barrel exports. Kubb's group, include, exclude and override options are supported. Single-file output is not supported.
+Run `bunx kubb generate`. The plugin writes one file per operation and a named index under `src/api/queries`. Use standalone Fetch functions, not `sdk` mode. Single-file output is not supported.
 
-## Consumption
+## What gets generated
+
+For the [pet API](tests/pets.json), `pluginSolidQuery()` generates keys and options. The other helpers are opt-in.
+
+| Operation | Always generated | With `hooks: true` |
+| --- | --- | --- |
+| `GET /pets/{id}` | `getPetQueryKey`, `getPetOptions` | `useGetPet` |
+| `GET /pets` | `listPetsQueryKey`, `listPetsOptions` | `useListPets` |
+| `PATCH /pets/{id}` | `updatePetMutationKey`, `updatePetMutationOptions` | `useUpdatePet` |
+| `DELETE /pets/{id}` | `deletePetMutationKey`, `deletePetMutationOptions` | `useDeletePet` |
+
+GET operations become queries. Other methods become mutations. Failed requests reject, and empty query responses become `null` rather than `undefined`.
+
+### Share a query with a loader
 
 ```ts
-// Loader: use a separate query client per SSR request.
 await queryClient.ensureQueryData(getPetOptions({ path: { id: 1 } }))
+```
 
-// Component under QueryClientProvider: read signals inside accessors.
-const pet = useGetPet(() => ({ path: { id: id() } }), () => ({
-  select: data => data.name,
-}))
+Create a separate `QueryClient` for each server request. The [example router](example/src/router.tsx) connects that client to TanStack Start. In a component under `QueryClientProvider`, pass accessors for both the request and its options:
+
+```ts
+const name = useGetPet(
+  () => ({ path: { id: props.id } }),
+  () => ({ select: pet => pet.name }),
+)
+```
+
+### Update the cache after a mutation
+
+With `cache: true`, each GET operation gets a typed reader, writer and exact invalidation helper. Mutations do not guess which queries to invalidate.
+
+```ts
 const update = useUpdatePet(() => ({
-  onSuccess: data => setGetPetQueryData(queryClient, { path: { id: data.id } }, data),
+  onSuccess(pet) {
+    setGetPetQueryData(queryClient, { path: { id: pet.id } }, pet)
+  },
 }))
+
 update.mutate({ path: { id: 1 }, body: { id: 1, name: "Juno" } })
 ```
 
-- Options and keys are always emitted. With the default `hooks: false`, use `useQuery(() => getPetOptions(input()))` and `useMutation(() => updatePetMutationOptions())` directly.
-- `cache: true` adds `getPetQueryData`, `setGetPetQueryData` and `invalidateGetPet`. Invalidation is exact, not automatic. The key on the options factory also carries TanStack's data type.
-- `infinite: { queryParam: "cursor" }` adds `listPetsInfiniteOptions(input, getNextPageParam)` for matching GETs. Supply the first cursor in the input query. Page keys are separate from regular queries.
-- `scope: "pets-api"` prefixes all keys. For per-user or per-tenant data, pass a non-secret scope as the second argument of query factories or the third accessor of query hooks. Headers, cookies and client instances are not part of the key. Never put secrets in path/query parameters or scopes: keys may be dehydrated. Clear private data on sign-out.
-- Fetch errors reject. Query cancellation forwards the signal. Empty query responses become null. Transport errors are typed as Error; narrow at runtime before reading HTTP-specific details.
+Use `getPetQueryData(queryClient, input)` to read the cached value or `invalidateGetPet(queryClient, input)` to mark that entry stale.
+
+### Load another page
+
+With `infinite: { queryParam: "cursor" }`, GET operations that declare `cursor` get a separate infinite query key and options factory. You decide how to find the next cursor. For an API that uses the last pet’s ID:
+
+```ts
+const pets = useListPetsInfinite(
+  () => ({}),
+  page => page.length ? String(page[page.length - 1].id) : undefined,
+)
+```
+
+Pass the first cursor in `input.query` if the server requires one. Without generated hooks, use `listPetsInfiniteOptions(input, getNextPageParam)`.
+
+### Keep user data separate
+
+`scope: "pets-api"` prefixes all keys at generation time. For data that varies by tenant, pass a non-secret identifier as the second argument to a query factory or the third accessor to a query hook. Headers, cookies and client instances are not part of the key.
+
+```ts
+getPetOptions({ path: { id: 1 } }, tenantId)
+```
+
+Keys can appear in dehydrated HTML. Keep secrets out of URLs, parameters and scopes. Clear private cache entries on sign-out.
 
 ## Development
 
-```nu
-nix develop -c bun install --frozen-lockfile
-nix develop -c bun run check
-nix develop -c bun run dev
-```
+`bun run check` builds the plugin, generates the pet client, builds the Start client and server bundles, checks TypeScript inference and runs Vitest. The example pins Solid 2.0.6, TanStack Solid Query 6.0.0-rc.7 and TanStack Start 2.0.0-rc.12.
 
-The check builds the library, generates the pet fixture, builds the Start client and SSR bundles, checks types and runs Vitest. The example serves its own mock endpoints on 127.0.0.1:5193. Click **Next pet** to verify reactive refetching.
+To check a different OpenAPI document, set `OPENAPI_INPUT` to its path and run `bun run generate`, then `bunx tsc --noEmit`. The [development config](kubb.config.ts) writes that client to `tests/local/generated/`, which Git ignores, instead of replacing the example.
 
-To test a trusted local schema without replacing the example, use `with-env {OPENAPI_INPUT: "./tests/local/openapi.json"} { nix develop -c bun run generate }` then `nix develop -c bunx tsc --noEmit`. The local output in `tests/local/generated/` is ignored by Git and cleaned on regeneration.
+## License
+
+[MIT](LICENSE)
